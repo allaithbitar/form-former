@@ -15,6 +15,8 @@ const FormTextField = ({
   required,
   ...props
 }: Props) => {
+  console.log({ helperText });
+
   return (
     <FormControl fullWidth error={!!errorText}>
       <RequiredLabel required={required}>{label ?? "Text Field"}</RequiredLabel>

@@ -107,18 +107,28 @@ export type TSelectFormComponentProps = {
   config: Omit<TAutocompleteFormComponentProps["config"], "isMulti">;
 };
 
-export type TFormComponent = {
-  id: string;
-  key: string;
-  enLabel: string;
-  arLabel: string;
-  description: string;
-  layout: {
-    columns: number;
+export type TColumnsFormComponentProps = {
+  type: "columns";
+  config: {
+    childs: {
+      span: number | string;
+      content: TFormComponent | null;
+    }[];
   };
+};
+
+export type TButtonFormComponent = {
+  type: "button";
+  config: {
+    buttonType: "submit" | "reset";
+  };
+};
+
+type TFormInputComponent = {
+  key: string;
+  description: string;
   disabled?: boolean;
-  hidden?: boolean;
-  conditons?: TCondition[];
+  isLayoutComponent: false;
   validation?: TSharedFormComponentValidation;
 } & (
   | ITextFormComponentProps
@@ -133,6 +143,21 @@ export type TFormComponent = {
   | TSelectFormComponentProps
   | TAutocompleteFormComponentProps
 );
+
+type TFormLayoutComponent = {
+  isLayoutComponent: true;
+} & TColumnsFormComponentProps;
+
+export type TFormComponent = {
+  id: string;
+  hidden?: boolean;
+  enLabel: string;
+  arLabel: string;
+  conditons?: TCondition[];
+  layout: {
+    columns: number;
+  };
+} & (TFormInputComponent | TFormLayoutComponent | TButtonFormComponent);
 
 export type TConditionalActionType = "property" | "value";
 

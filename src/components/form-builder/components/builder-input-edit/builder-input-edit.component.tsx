@@ -15,6 +15,7 @@ import ConditionalTab from "./components/conditional-tab.component";
 import GeneralTab from "./components/general-tab.component";
 import ConfigTab from "./components/config-tab.component";
 import ValidationTab from "./components/validation-tab.component";
+import ColumnsFormComponentEdit from "./components/columns-form-component-edit.component";
 
 const TABS = {
   GENERAL: 0,
@@ -97,69 +98,83 @@ const BuilderInputEdit = () => {
             </Stack>
           </Stack>
           <Divider flexItem />
-          <Stack direction="row" alignItems="end">
-            <Tabs value={currentTab} onChange={(_, v) => setCurrentTab(v)}>
-              <Tab label="General" value={TABS.GENERAL} />
-              {inputProperties.type !== "checkbox" && (
-                <Tab label="Validation" value={TABS.VALIDATION} />
-              )}
-              {(inputProperties.type === "autocomplete" ||
-                inputProperties.type === "radio-group") && (
-                <Tab label="Config" value={TABS.CONFIG} />
-              )}
-              <Tab label="Conditional" value={TABS.CONDITIONAL} />
-              {/* <Tab label="Item Three" /> */}
-            </Tabs>
-          </Stack>
-          <Stack gap={2} sx={{ p: 2, height: "100%", overflow: "auto" }}>
-            {currentTab === TABS.GENERAL && (
-              <GeneralTab
-                propertyKey={inputProperties.key}
-                enLabel={inputProperties.enLabel}
-                arLabel={inputProperties.arLabel}
-                description={inputProperties.description}
-                hidden={inputProperties.hidden ?? false}
-                disabled={inputProperties.disabled ?? false}
-                onChange={(v) => {
-                  setInputProperties((prev) => ({ ...prev, ...v }));
-                }}
-              />
-            )}
-
-            {currentTab === TABS.CONFIG && (
-              <>
+          {!inputProperties.isLayoutComponent && (
+            <Stack direction="row" alignItems="end">
+              <Tabs value={currentTab} onChange={(_, v) => setCurrentTab(v)}>
+                <Tab label="General" value={TABS.GENERAL} />
+                {inputProperties.type !== "checkbox" && (
+                  <Tab label="Validation" value={TABS.VALIDATION} />
+                )}
                 {(inputProperties.type === "autocomplete" ||
                   inputProperties.type === "radio-group") && (
-                  <ConfigTab
-                    config={inputProperties.config}
-                    type={inputProperties.type as any}
-                    onChange={(newConfig: any) =>
+                  <Tab label="Config" value={TABS.CONFIG} />
+                )}
+                <Tab label="Conditional" value={TABS.CONDITIONAL} />
+                {/* <Tab label="Item Three" /> */}
+              </Tabs>
+            </Stack>
+          )}
+          <Stack gap={2} sx={{ p: 2, height: "100%", overflow: "auto" }}>
+            {!inputProperties.isLayoutComponent && (
+              <>
+                {currentTab === TABS.GENERAL && (
+                  <GeneralTab
+                    propertyKey={inputProperties.key}
+                    enLabel={inputProperties.enLabel}
+                    arLabel={inputProperties.arLabel}
+                    description={inputProperties.description}
+                    hidden={inputProperties.hidden ?? false}
+                    disabled={inputProperties.disabled ?? false}
+                    onChange={(v) => {
+                      setInputProperties((prev) => ({ ...prev, ...v }) as any);
+                    }}
+                  />
+                )}
+
+                {currentTab === TABS.CONFIG && (
+                  <>
+                    {(inputProperties.type === "autocomplete" ||
+                      inputProperties.type === "radio-group") && (
+                      <ConfigTab
+                        config={inputProperties.config}
+                        type={inputProperties.type as any}
+                        onChange={(newConfig: any) =>
+                          setInputProperties((prev) => ({
+                            ...prev,
+                            config: newConfig,
+                          }))
+                        }
+                      />
+                    )}
+                  </>
+                )}
+                {currentTab === TABS.VALIDATION && (
+                  <ValidationTab
+                    inputProperties={inputProperties}
+                    onChange={(validation) =>
                       setInputProperties((prev) => ({
                         ...prev,
-                        config: newConfig,
+                        validation: validation as any,
                       }))
+                    }
+                  />
+                )}
+                {currentTab === TABS.CONDITIONAL && (
+                  <ConditionalTab
+                    currentInput={inputProperties}
+                    conditions={inputProperties.conditons ?? []}
+                    onChange={(v) =>
+                      setInputProperties((prev) => ({ ...prev, conditons: v }))
                     }
                   />
                 )}
               </>
             )}
-            {currentTab === TABS.VALIDATION && (
-              <ValidationTab
-                inputProperties={inputProperties}
-                onChange={(validation) =>
-                  setInputProperties((prev) => ({
-                    ...prev,
-                    validation: validation as any,
-                  }))
-                }
-              />
-            )}
-            {currentTab === TABS.CONDITIONAL && (
-              <ConditionalTab
-                currentInput={inputProperties}
-                conditions={inputProperties.conditons ?? []}
+            {inputProperties.type === "columns" && (
+              <ColumnsFormComponentEdit
+                config={inputProperties.config}
                 onChange={(v) =>
-                  setInputProperties((prev) => ({ ...prev, conditons: v }))
+                  setInputProperties((prev) => ({ ...prev, config: v }))
                 }
               />
             )}

@@ -22,7 +22,12 @@ const BuilderComponent = ({ label, icon, data }: Props) => {
     : undefined;
 
   return (
-    <Card ref={setNodeRef} {...listeners} {...attributes} style={style}>
+    <Card
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      style={{ ...style, zIndex: 999 }}
+    >
       <Stack direction="row" sx={{ p: 1, py: 3, cursor: "pointer" }}>
         {icon}
         <Typography>{label}</Typography>

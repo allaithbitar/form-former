@@ -1,14 +1,7 @@
 import { useMemo } from "react";
 import { useFormBuilderStore } from "../../../../../store/form-builder.store";
 import FormSelectInput from "../../../../inputs/from-select-input.component";
-import {
-  Button,
-  Card,
-  Divider,
-  IconButton,
-  Stack,
-  Typography,
-} from "@mui/material";
+import { Button, Divider, IconButton, Stack, Typography } from "@mui/material";
 import {
   NUMBER_OPERATORS,
   OPERATORS,
@@ -391,10 +384,12 @@ const ConditionAction = ({
   action,
   onChange,
   targetInput,
+  onDelete,
 }: {
   action: TConditionAction;
   onChange: (value: TConditionAction) => void;
   targetInput: TFormComponent;
+  onDelete: () => void;
 }) => {
   const actionOptions = useMemo(
     () => [
@@ -450,7 +445,12 @@ const ConditionAction = ({
         />
       )}
       {/* TODO handle Delete Action */}
-      <Button color="error" startIcon={<DeleteOutlined />} variant="outlined">
+      <Button
+        color="error"
+        startIcon={<DeleteOutlined />}
+        variant="outlined"
+        onClick={onDelete}
+      >
         Delete
       </Button>
 
@@ -491,17 +491,22 @@ const InputCondition = ({
   onAddAction: () => void;
   currentInput: TFormComponent;
 }) => {
-  const templateComponents = useFormBuilderStore(
-    (state) => state.templateComponents,
+  const searchTemplateComponents = useFormBuilderStore(
+    (state) => state.searchTemplateComponents,
+  );
+
+  const inputComponents = useMemo(
+    () => searchTemplateComponents((c) => !c.isLayoutComponent),
+    [searchTemplateComponents],
   );
 
   const componentsOptions = useMemo(
     () =>
-      templateComponents.map((c) => ({
+      inputComponents.map((c) => ({
         label: `${c.enLabel} - ${c.arLabel}`,
         value: `${c.id}`,
       })),
-    [templateComponents],
+    [inputComponents],
   );
 
   const selectedInputOption = useMemo(
@@ -511,9 +516,8 @@ const InputCondition = ({
 
   const selectedInput = useMemo(
     () =>
-      templateComponents.find((c) => c.id === selectedInputOption?.value) ??
-      null,
-    [selectedInputOption?.value, templateComponents],
+      inputComponents.find((c) => c.id === selectedInputOption?.value) ?? null,
+    [selectedInputOption?.value, inputComponents],
   );
 
   const operatorsOptions = useMemo((): TListItem<
@@ -521,19 +525,16 @@ const InputCondition = ({
     keyof typeof OPERATORS
   >[] => {
     const targetComponent =
-      templateComponents.find((c) => c.id === selectedInputOption?.value) ??
-      null;
+      inputComponents.find((c) => c.id === selectedInputOption?.value) ?? null;
     if (!targetComponent) return [];
     switch (targetComponent.type) {
       case "text-field":
-      case "text-area":
-        {
-          return Object.entries(STRING_OPERATORS).map(([label, value]) => ({
-            label,
-            value,
-          }));
-        }
-        lid;
+      case "text-area": {
+        return Object.entries(STRING_OPERATORS).map(([label, value]) => ({
+          label,
+          value,
+        }));
+      }
       case "number":
       case "date":
       case "date-time": {
@@ -565,7 +566,7 @@ const InputCondition = ({
       }
     }
     return [];
-  }, [selectedInputOption?.value, templateComponents]);
+  }, [selectedInputOption?.value, inputComponents]);
 
   const selectedOperator = useMemo(
     () => operatorsOptions.find((o) => o.value === condition.operator) ?? null,
@@ -575,6 +576,12 @@ const InputCondition = ({
   const handleActionChange = (index: number, action: TConditionAction) => {
     const clone = structuredClone(condition.actions);
     clone[index] = action;
+    onChange({ ...condition, actions: clone });
+  };
+
+  const handleDeleteAction = (index: number) => {
+    const clone = structuredClone(condition.actions);
+    clone.splice(index, 1);
     onChange({ ...condition, actions: clone });
   };
 
@@ -645,6 +652,7 @@ const InputCondition = ({
               action={a}
               onChange={(v) => handleActionChange(i, v)}
               targetInput={currentInput}
+              onDelete={() => handleDeleteAction(i)}
             />
           ))}
 

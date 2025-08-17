@@ -184,7 +184,6 @@ const DateInputComponent = memo(({ value, onChange, name }) => {
 });
 
 const FormInput = ({ component, inputDocPropery, children }) => {
-  console.log(component);
   const {
     state: { lists, values },
     handlePropertyValueChange,

@@ -1,40 +1,70 @@
 import { create } from "zustand";
 import type { TFormComponent } from "../types";
+import {
+  getComponentParent,
+  searchComponentsRecursive,
+} from "../helpers/form.helpers";
 
 export const useFormBuilderStore = create<{
   builderComponents: TFormComponent[];
+
   templateComponents: TFormComponent[];
+
   templateComponentToEdit: TFormComponent | null;
+
   updateTemplateComponent: (component: TFormComponent) => void;
+
+  getTemplateComponent: (
+    searchDto: Partial<TFormComponent>,
+  ) => TFormComponent | null;
+
+  getBuilderComponent: (
+    searchDto: Partial<TFormComponent>,
+  ) => TFormComponent | null;
+
+  searchTemplateComponents: (
+    searchFn: (component: TFormComponent) => boolean,
+  ) => TFormComponent[];
+
   deleteTemplateComponent: (component: TFormComponent) => void;
+
   addTemplateComponent: (component: TFormComponent) => void;
+
   setTemplateComponentToEdit: (component: TFormComponent) => void;
+
   unsetTemplateComponentToEdit: () => void;
-}>((set) => ({
+}>((set, get) => ({
   builderComponents: [
     {
-      type: "text-field",
       id: "1",
+      key: "",
+      type: "text-field",
       enLabel: "Text Field",
       arLabel: "حقل محارف",
       description: "",
       layout: {
         columns: 12,
       },
+
+      isLayoutComponent: false,
     },
     {
       type: "text-area",
       id: "2",
+      key: "",
       enLabel: "Text Area",
       arLabel: "منطقة محارف",
       description: "",
       layout: {
         columns: 12,
       },
+
+      isLayoutComponent: false,
     },
     {
       type: "number",
       id: "3",
+      key: "",
       enLabel: "Number",
       arLabel: "رقم",
       description: "",
@@ -42,40 +72,51 @@ export const useFormBuilderStore = create<{
       layout: {
         columns: 12,
       },
+
+      isLayoutComponent: false,
     },
     {
       type: "date",
       id: "4",
+      key: "",
       enLabel: "Date",
       arLabel: "التاريخ",
       description: "",
       layout: {
         columns: 12,
       },
+
+      isLayoutComponent: false,
     },
     {
       type: "date-time",
       id: "5",
+      key: "",
       enLabel: "Date Time",
       arLabel: "تاريخ وقت",
       description: "",
       layout: {
         columns: 12,
       },
+
+      isLayoutComponent: false,
     },
     {
       type: "checkbox",
       id: "6",
+      key: "",
       enLabel: "Checkbox",
       arLabel: "تشك بوكس",
       description: "",
       layout: {
         columns: 12,
       },
+      isLayoutComponent: false,
     },
     {
       type: "radio-group",
       id: "7",
+      key: "",
       enLabel: "Radio Group",
       arLabel: "اختيار",
       description: "",
@@ -84,6 +125,7 @@ export const useFormBuilderStore = create<{
       },
       validation: {},
       config: {
+        isMulti: false,
         sourceType: "static",
         sourceOptions: {
           items: [
@@ -93,6 +135,8 @@ export const useFormBuilderStore = create<{
           ],
         },
       },
+
+      isLayoutComponent: false,
     },
     // {
     //   type: "select",
@@ -118,6 +162,7 @@ export const useFormBuilderStore = create<{
     {
       type: "autocomplete",
       id: "9",
+      key: "",
       enLabel: "Autocomplete",
       arLabel: "إكمال تلقائي",
       description: "",
@@ -131,6 +176,34 @@ export const useFormBuilderStore = create<{
           items: [{ label: "1", value: "1" }],
         },
       },
+      isLayoutComponent: false,
+    },
+    {
+      id: "10",
+      type: "columns",
+      enLabel: "Columns",
+      arLabel: "أعمدة",
+      layout: {
+        columns: 12,
+      },
+      isLayoutComponent: true,
+      config: {
+        childs: [
+          { span: "", content: null },
+          { span: "", content: null },
+        ],
+      },
+    },
+    {
+      id: "11",
+      type: "button",
+      enLabel: "Button",
+      arLabel: "زر",
+      layout: {
+        columns: 12,
+      },
+      isLayoutComponent: false,
+      config: { buttonType: "submit" },
     },
   ],
   templateComponents: [],
@@ -152,18 +225,72 @@ export const useFormBuilderStore = create<{
 
   updateTemplateComponent: (component) =>
     set((state) => {
-      console.log(component);
-
       const clone = structuredClone(state.templateComponents);
-      const index = clone.findIndex((c) => c.id === component.id);
-      clone[index] = component;
+
+      let target = searchComponentsRecursive(
+        clone,
+        (c) => c.id === component.id,
+      )[0];
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      target = Object.assign(target, component);
+
       return { templateComponents: clone };
     }),
-  deleteTemplateComponent: (component) =>
-    set((state) => {
-      const filtered = state.templateComponents.filter(
-        (c) => c.id !== component.id,
-      );
-      return { templateComponents: filtered };
-    }),
+
+  deleteTemplateComponent: (component) => {
+    let clone = structuredClone(get().templateComponents);
+
+    const parent = getComponentParent(clone, (c) => c.id === component.id);
+    console.log({ parent });
+
+    if (parent) {
+      switch (parent.type) {
+        case "columns": {
+          const index = parent.config.childs.findIndex(
+            (c) => c.content?.id === component.id,
+          );
+
+          if (index !== -1) {
+            parent.config.childs[index] = {
+              ...parent.config.childs[index],
+              content: null,
+            };
+          }
+          break;
+        }
+        default: {
+          break;
+        }
+      }
+    } else {
+      clone = clone.filter((c) => c.id !== component.id);
+    }
+    console.log(clone);
+
+    return set({ templateComponents: clone });
+  },
+
+  getTemplateComponent: (searchDto) => {
+    return (
+      get().searchTemplateComponents((c) => {
+        return Object.entries(searchDto).every(([key, value]) => {
+          return c[key as keyof typeof c] === value;
+        });
+      })[0] ?? null
+    );
+  },
+
+  getBuilderComponent: (searchDto) => {
+    return (
+      searchComponentsRecursive(get().builderComponents, (c) => {
+        return Object.entries(searchDto).every(([key, value]) => {
+          return c[key as keyof typeof c] === value;
+        });
+      })[0] ?? null
+    );
+  },
+
+  searchTemplateComponents: (searchFn) =>
+    searchComponentsRecursive(get().templateComponents, searchFn),
 }));

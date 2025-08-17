@@ -14,25 +14,75 @@ import type { TFormComponent } from "../../types";
 import BuilderInputEdit from "./components/builder-input-edit/builder-input-edit.component";
 import { ExpandMore } from "@mui/icons-material";
 import { useFormBuilderStore } from "../../store/form-builder.store";
+import { useMemo } from "react";
 
-type Props = {};
-
-const FormBulder = (props: Props) => {
+const FormBulder = () => {
   const addTemplateComponent = useFormBuilderStore(
     (state) => state.addTemplateComponent,
+  );
+
+  const getTemplateComponent = useFormBuilderStore(
+    (state) => state.getTemplateComponent,
+  );
+
+  const updateTemplateComponent = useFormBuilderStore(
+    (state) => state.updateTemplateComponent,
   );
 
   const handleDragEng = (e: DragEndEvent) => {
     const { collisions, over, active } = e;
     if (!over || !collisions?.length) return;
+    let dropzone = over.id;
     const draggedComponent = active.data.current;
+
     if (draggedComponent && isBuilderComponent(draggedComponent)) {
-      addTemplateComponent(draggedComponent as TFormComponent);
+      if (dropzone === "root-level") {
+        addTemplateComponent(draggedComponent as TFormComponent);
+      } else {
+        dropzone = (over.data.current?.parentId as string) || "";
+
+        const targetZoneComponent = structuredClone(
+          getTemplateComponent({
+            id: String(dropzone),
+          }),
+        );
+
+        if (!targetZoneComponent) return;
+
+        if (targetZoneComponent.type === "columns") {
+          const index = Number(over.data.current?.index ?? (0 as number));
+
+          targetZoneComponent.config.childs[index].content = {
+            ...draggedComponent,
+            id: Date.now().toString(),
+          };
+          updateTemplateComponent(targetZoneComponent);
+        }
+      }
     }
   };
 
   const builderComponents = useFormBuilderStore(
     (state) => state.builderComponents,
+  );
+
+  const { layoutComponents, inputComponents } = useMemo(
+    () =>
+      builderComponents.reduce(
+        (acc, curr) => {
+          if (curr.isLayoutComponent) {
+            acc.layoutComponents.push(curr);
+          } else {
+            acc.inputComponents.push(curr);
+          }
+          return acc;
+        },
+        {
+          layoutComponents: [] as TFormComponent[],
+          inputComponents: [] as TFormComponent[],
+        },
+      ),
+    [builderComponents],
   );
 
   return (
@@ -53,7 +103,7 @@ const FormBulder = (props: Props) => {
             </AccordionSummary>
             <AccordionDetails>
               <Stack sx={{ gap: 1 }}>
-                {builderComponents.map((c) => (
+                {inputComponents.map((c) => (
                   <BuilderComponent key={c.id} label={c.enLabel} data={c} />
                 ))}
               </Stack>
@@ -63,7 +113,11 @@ const FormBulder = (props: Props) => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography>Layout Components</Typography>
             </AccordionSummary>
-            <AccordionDetails></AccordionDetails>
+            <AccordionDetails>
+              {layoutComponents.map((c) => (
+                <BuilderComponent key={c.id} label={c.enLabel} data={c} />
+              ))}
+            </AccordionDetails>
           </Accordion>
         </Stack>
         <Divider flexItem orientation="vertical" />
